@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PromptOS — Prompt Optimization &amp; Model Routing</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="popup-body">
+  <div class="popup-shell">
+
+    <!-- ==================== AUTH VIEW ==================== -->
+    <div id="auth-view" class="hidden" style="display: flex; flex-direction: column; flex: 1; min-height: 0;">
+      <header class="topbar topbar-bordered">
+        <div class="brand-row">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
+              <path d="M8 1.5L13.5 8L8 14.5L2.5 8L8 1.5Z" stroke="currentColor" stroke-width="1.5" />
+              <rect x="6.5" y="6.5" width="3" height="3" fill="currentColor" />
+            </svg>
+          </div>
+          <span class="brand-name">PromptOS</span>
+        </div>
+
+        <button id="auth-settings-btn" type="button" class="pill-action-btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          <span>Preferences</span>
+        </button>
+      </header>
+
+      <main class="auth-workspace">
+        <section class="auth-hero">
+          <div class="brand-mark-lg" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+              <path d="M10 2L17 10L10 18L3 10L10 2Z" stroke="currentColor" stroke-width="1.5" />
+              <rect x="8" y="8" width="4" height="4" fill="currentColor" />
+            </svg>
+          </div>
+          <h1 id="auth-heading" class="auth-title">Sign in to PromptOS</h1>
+          <p class="auth-sub">Sync your optimized prompts and routing rules across sessions</p>
+        </section>
+
+        <div id="supabase-setup-banner" class="inline-alert warn hidden">
+          <div style="font-weight: 600; margin-bottom: 4px;">Supabase Not Configured</div>
+          <div style="margin-bottom: 8px;">Add <code>SUPABASE_URL</code> and <code>SUPABASE_ANON_KEY</code> in API Settings to enable account sync.</div>
+          <div class="row">
+            <button id="auth-open-settings-btn" type="button" class="btn btn-primary btn-sm">Open Settings</button>
+            <button id="guest-continue-btn" type="button" class="btn btn-sm">Continue as Guest</button>
+          </div>
+        </div>
+
+        <div id="auth-form-wrap" style="display: flex; flex-direction: column; gap: 14px;">
+          <div class="segmented" role="tablist" aria-label="Authentication mode">
+            <button id="auth-mode-signin" type="button" role="tab" aria-selected="true" class="seg-btn active">Sign In</button>
+            <button id="auth-mode-signup" type="button" role="tab" aria-selected="false" class="seg-btn">Create Account</button>
+          </div>
+
+          <form id="auth-form" class="auth-form">
+            <div class="field-stack">
+              <label for="auth-email" class="micro-label">EMAIL ADDRESS</label>
+              <input id="auth-email" type="email" placeholder="you@company.com" autocomplete="email" required class="arch-input" />
+            </div>
+
+            <div class="field-stack">
+              <label for="auth-password" class="micro-label">PASSWORD</label>
+              <div class="pwd-wrap">
+                <input id="auth-password" type="password" placeholder="••••••••••••" autocomplete="current-password" required minlength="6" class="arch-input" />
+                <button id="toggle-pwd-btn" type="button" class="pwd-eye-btn" aria-label="Toggle password visibility" title="Show password">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div id="auth-message" class="inline-alert hidden"></div>
+
+            <button id="auth-submit-btn" type="submit" class="primary-cta" style="margin-top: 2px;">Sign In</button>
+          </form>
+        </div>
+      </main>
+
+      <footer class="popup-footer footer-center" style="gap: 14px;">
+        <button id="auth-footer-config" type="button" class="link-btn mono">Extension Preferences</button>
+        <span style="color: var(--hairline);">|</span>
+        <button id="auth-guest-link" type="button" class="link-btn mono">Guest Mode</button>
+      </footer>
+    </div>
+
+    <!-- ==================== MAIN WORKSPACE VIEW ==================== -->
+    <div id="main-view" class="hidden" style="display: flex; flex-direction: column; flex: 1; min-height: 0;">
+      <!-- 1. Top Navigation Bar -->
+      <header class="topbar">
+        <div class="brand-row">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
+              <path d="M8 1.5L13.5 8L8 14.5L2.5 8L8 1.5Z" stroke="currentColor" stroke-width="1.5" />
+              <rect x="6.5" y="6.5" width="3" height="3" fill="currentColor" />
+            </svg>
+          </div>
+          <span class="brand-name">PromptOS</span>
+          <span id="engine-pill" class="status-badge">
+            <span class="status-dot">●</span>
+            <span id="engine-pill-text">API: CHECKING</span>
+          </span>
+        </div>
+
+        <div class="top-actions">
+          <button id="user-email-chip" type="button" class="user-chip" title="Account">aditya@...</button>
+          <button id="open-options-btn" type="button" class="icon-square-btn" title="Settings" aria-label="Settings">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- 2. Underline Tab Navigation -->
+      <nav class="tab-nav" aria-label="Workspace views">
+        <button id="nav-tab-optimize" type="button" class="tab-link active">
+          <span>Optimizer</span>
+          <span id="tab-line-optimize" class="tab-underline"></span>
+        </button>
+
+        <button id="nav-tab-history" type="button" class="tab-link">
+          <span>History</span>
+          <span id="history-count-badge" class="count-badge tabular-nums">0</span>
+          <span id="tab-line-history" class="tab-underline hidden"></span>
+        </button>
+      </nav>
+
+      <!-- 3. OPTIMIZER PANEL -->
+      <main id="panel-optimizer" class="workspace">
+        <section style="flex-shrink: 0;">
+          <div class="field-head">
+            <label for="draft-input" class="micro-label">RAW PROMPT</label>
+            <span class="mono-hint">⌘V to paste · Alt+O in chat</span>
+          </div>
+          <div class="prompt-box">
+            <textarea
+              id="draft-input"
+              rows="3"
+              maxlength="4000"
+              placeholder="Describe your task or paste an unstructured prompt..."
+              class="prompt-textarea thin-scroll"
+            ></textarea>
+            <div class="prompt-box-foot">
+              <span id="token-counter" class="mono-hint tabular-nums">0 chars · 0 tok</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Configuration Toolbar -->
+        <section class="config-strip">
+          <div class="config-cell">
+            <label for="strategy-select" class="sr-only">Strategy</label>
+            <select id="strategy-select" class="config-select">
+              <option value="auto">Strategy: Auto-Structure</option>
+              <option value="coding">Strategy: Code &amp; Arch</option>
+              <option value="research">Strategy: Deep Research</option>
+              <option value="writing">Strategy: Editorial</option>
+              <option value="concise">Strategy: Concise Spec</option>
+            </select>
+            <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </div>
+
+          <div class="v-divider" aria-hidden="true"></div>
+
+          <div class="config-cell">
+            <label for="routing-select" class="sr-only">Routing</label>
+            <select id="routing-select" class="config-select">
+              <option value="best">Routing: Best-Fit Model</option>
+              <option value="claude">Routing: Claude 3.5 Sonnet</option>
+              <option value="perplexity">Routing: Perplexity Sonar</option>
+              <option value="gemini">Routing: Gemini 3.8 Flash</option>
+              <option value="chatgpt">Routing: GPT-4o</option>
+            </select>
+            <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </div>
+        </section>
+
+        <!-- Primary Action Button -->
+        <button id="optimize-btn" type="button" class="primary-cta">
+          <span id="optimize-btn-label">Run Optimization</span>
+        </button>
+
+        <div id="error-box" class="inline-alert error hidden"></div>
+
+        <!-- Output & Routing Telemetry Card -->
+        <section class="telemetry-card">
+          <div class="telemetry-head">
+            <div class="telemetry-meta">
+              <span id="routed-model-label" class="routed-label">ROUTED TO: READY</span>
+              <span id="res-latency" class="latency-pill tabular-nums">—</span>
+            </div>
+
+            <div class="row" style="gap: 6px; flex-shrink: 0;">
+              <button id="open-target-btn" type="button" class="copy-mini-btn hidden" title="Open in recommended platform">Open</button>
+              <button id="copy-btn" type="button" class="copy-mini-btn">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="color: var(--ink-muted);">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg>
+                <span id="copy-label">Copy</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="telemetry-body">
+            <div class="code-well thin-scroll">
+              <pre id="res-output"><span class="code-key">[Role &amp; Objective]</span>
+Paste a raw draft above and click Run Optimization to expand it into a structured prompt with cross-model routing.</pre>
+            </div>
+
+            <div id="changelog-list" class="changelog">
+              <div class="changelog-row">
+                <span class="changelog-plus">+</span>
+                <span class="changelog-text">Expands vague drafts into [Role], [Context], and [Steps]</span>
+              </div>
+              <div class="changelog-row">
+                <span class="changelog-plus">+</span>
+                <span class="changelog-text">Recommends optimal target model (Claude, Perplexity, Gemini, GPT)</span>
+              </div>
+              <div class="changelog-row">
+                <span class="changelog-plus">+</span>
+                <span class="changelog-text">Auto-saves runs to your synced Supabase history when signed in</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- 4. HISTORY PANEL -->
+      <section id="panel-history" class="history-panel hidden">
+        <div class="filter-toolbar">
+          <div class="search-box">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="color: var(--ink-muted); margin-right: 8px; flex-shrink: 0;" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input id="history-search" type="text" placeholder="Search prompt history..." />
+          </div>
+
+          <div class="filter-select-wrap">
+            <label for="history-model-filter" class="sr-only">Filter by model</label>
+            <select id="history-model-filter">
+              <option value="ALL">All Models</option>
+            </select>
+            <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </div>
+        </div>
+
+        <div id="history-list" class="history-scroll thin-scroll"></div>
+      </section>
+
+      <!-- 5. Footer Bar -->
+      <footer class="popup-footer">
+        <div class="sync-indicator">
+          <span id="sync-dot" class="sync-dot"></span>
+          <span id="sync-label">Synced with Supabase</span>
+        </div>
+
+        <button id="signout-btn" type="button" class="link-btn">Sign Out</button>
+      </footer>
+    </div>
+
+  </div>
+
+  <script src="../vendor/supabase.min.js"></script>
+  <script src="../shared/config.js"></script>
+  <script src="../shared/promptos-core.js"></script>
+  <script src="../shared/supabaseClient.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

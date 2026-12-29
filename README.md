@@ -1,38 +1,70 @@
-# PromptOS — Web Extension Prototype
+# PromptOS
 
-Working **Manifest V3** Chrome extension prototype implementing the PromptOS Browser Extension, Background Isolation Worker, and Gemini Flash Optimization & Cross-Model Routing layers.
+PromptOS is an experimental Chrome extension that turns a draft into a structured prompt and suggests a destination model for the task. Its inline toolbar is designed for ChatGPT, Claude, and Gemini composers. It can run a local heuristic demo, call Gemini directly from the extension, or use the optional FastAPI gateway.
 
-## Features
+> **Prototype notice:** PromptOS is version `0.1.0`. It is an evolving prototype, not a production-ready or independently validated prompt-quality, latency, or routing service. Model names, APIs, provider availability, and recommendations can change.
 
-- **Shadow DOM Inline `"✨ Optimize"` Toolbar**: Automatically attaches to ChatGPT (`chatgpt.com`), Claude (`claude.ai`), and Gemini (`gemini.google.com`) composers using Shadow DOM traversal and `MutationObserver`.
-- **Framework-Safe Atomic Replacement**: Syncs React (`_valueTracker` + native prototype setters), Lexical, and ProseMirror editor states cleanly, preserving native browser undo (`Ctrl+Z`) plus a 1-click `↺ Undo` revert button and activating Send/Submit buttons.
-- **Zero-Server Gemini Flash Engine**: The MV3 background service worker isolates calls to `https://generativelanguage.googleapis.com/v1beta/interactions` (`gemini-3.8-flash` default, `thinking_level: "low"`) with strict JSON schema output for `[Role & Objective]`, `[Context & Constraints]`, `[Step-by-Step Output Format]`, and cross-model routing recommendations (`Claude`, `Perplexity`, `Gemini`, `ChatGPT`).
-- **Instant Local Demo Mode & Custom Gateway Support**: Works immediately out-of-the-box without an API key via local heuristic fallback, or switch to **Custom FastAPI / Ollama Gateway** in Settings.
+## What it does
 
-## Load in Chrome Developer Mode
+- Builds an optimized prompt with `[Role & Objective]`, `[Context & Constraints]`, and `[Step-by-Step Output Format]` sections.
+- Replaces the active editor text through platform-aware editor adapters, with an in-page undo control.
+- Offers local demo, direct Gemini, and configurable gateway paths.
+- Returns a routing recommendation; it does not automatically send prompts to another provider.
+- Optionally authenticates users and syncs prompt history through Supabase.
 
-1. Open `chrome://extensions` in Google Chrome.
-2. Enable **Developer mode** (top-right toggle).
-3. Click **Load unpacked** and select this `promptos` folder.
-4. Click the **PromptOS** toolbar icon:
-   - Click **🔑 API & Settings** to add a free [Google AI Studio API key](https://aistudio.google.com/apikey) and click **Test Gemini Connection** (or use **Demo Mode** immediately with zero setup).
-   - Visit ChatGPT / Claude / Gemini and press **Alt+O** or click **Optimize**.
+## Architecture at a glance
 
-## Cloud Deployment (Render)
+1. **Capture:** The content script detects supported composers and sends a draft and selected mode to the MV3 service worker.
+2. **Optimize:** The worker uses the local heuristic, the Gemini Interactions API, or the configured FastAPI gateway.
+3. **Parse and route:** The shared core parses the structured response and exposes its recommendation. Routing is advisory; the user chooses whether to open another model.
+4. **Apply:** The content script asks the editor adapter to replace the draft and provides an undo action.
+5. **Evaluate:** Node and Python tests cover selected contracts and fallback behavior. They are not a benchmark of prompt quality, model accuracy, or latency.
 
-1. Push the repository to GitHub (`.gitignore` excludes `.env`, `.venv/`, `__pycache__/`, and `node_modules/`).
-2. Create a Render Web Service pointing to this repo:
-   - **Build Command:** `pip install -r backend/requirements.txt`
-   - **Start Command:** `uvicorn backend.main:app --host 0.0.0.0 --port $PORT`
-3. Set environment variables on Render:
-   - `GEMINI_API_KEY`
-   - `SUPABASE_URL`
-   - `SUPABASE_ANON_KEY`
-4. Update `DEFAULT_API_URL` in `src/shared/config.js` if your Render URL differs from `https://promptos-api.onrender.com`.
+See [Architecture](docs/wiki/Architecture.md) for the execution flow and state boundaries.
 
-## Run Verification Tests
+## Quickstart: Chrome extension
+
+1. Clone or download this repository.
+2. In Chrome, open `chrome://extensions` and enable **Developer mode**.
+3. Select **Load unpacked** and choose the repository directory containing `manifest.json`.
+4. Open ChatGPT, Claude, or Gemini and use the inline **Optimize** control or press **Alt+O**.
+5. Use demo mode to try local structuring without a provider key. For direct Gemini requests, enter your own Google AI Studio API key in PromptOS settings. For the hosted gateway, sign in and use the configured gateway.
+
+## Example
+
+For the draft `debug a React useEffect infinite loop`, PromptOS structures the request into its three sections, preserves the concrete task, and may recommend a coding-oriented destination. Review the result before sending it. Demo output is heuristic, and model-generated output can be inaccurate.
+
+## Optional FastAPI gateway
+
+The gateway keeps the Gemini API key on the server and requires a valid Supabase access token for `/optimize`.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r backend/requirements.txt
+export GEMINI_API_KEY="your-server-side-key"
+export SUPABASE_URL="https://your-project.supabase.co"
+export SUPABASE_ANON_KEY="your-project-publishable-or-anon-key"
+uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+Set the extension's gateway URL to the local service when using it locally. A hosted deployment additionally needs a trusted HTTPS endpoint, its own server-side secrets, and appropriate network access. The extension's default gateway URL is configured in `src/shared/config.js`; changing that URL is a source configuration change.
+
+## Verification
+
+Run these from the repository root:
 
 ```bash
 node --test tests/promptos.test.mjs
-backend\.venv\Scripts\python.exe -m unittest backend/test_gateway.py
+python -m unittest backend/test_gateway.py
+python -m compileall -q backend
+find src -type f -name '*.js' ! -path 'src/vendor/*' -print0 | xargs -0 -r -n1 node --check
 ```
+
+The repository currently has no dedicated linter, static type checker, TypeScript sources, or application build script. CI checks source syntax, runs the existing tests, guards against adding typed sources without configuring a checker, and packages the extension files.
+
+## Documentation
+
+- [Wiki knowledge base](docs/wiki/Home.md)
+- [Security policy](SECURITY.md)
+- [Contributing](.github/CONTRIBUTING.md)
